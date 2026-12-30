@@ -339,15 +339,19 @@ mod tests {
     }
 
     #[test]
-    fn skylight_single_window_focus_symbols_resolve_cleanly() {
-        assert!(available());
+    fn skylight_single_window_focus_symbols_resolve_on_verified_macos_only() {
+        let verified = super::current_macos_product_version()
+            .as_deref()
+            .and_then(super::parse_macos_major_version)
+            .is_some_and(super::is_tested_macos_major);
+        assert_eq!(available(), verified);
         assert_eq!(process_serial_number(0), None);
         assert_eq!(process_serial_number(-1), None);
         assert!(!activate_single_window(-1, 1));
         assert!(!activate_single_window(1, 0));
         if let Some(frontmost) = crate::macos::frontmost_application() {
             let psn = process_serial_number(frontmost.pid);
-            assert!(psn.is_some());
+            assert_eq!(psn.is_some(), verified);
         }
     }
 

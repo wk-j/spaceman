@@ -2,9 +2,9 @@
 
 Spaceman is an experimental public preview rather than a broadly qualified release:
 
-- Release downloads currently target Apple silicon (`arm64`) only; Intel (`x86_64`) and universal
-  packaging, clean-machine install/upgrade/recovery/uninstall matrices across macOS 14+, and a
-  product demo remain unverified.
+- Release downloads currently target Apple silicon (`arm64`) only, and Intel (`x86_64`) Macs need a
+  source build. Universal packaging, clean-machine install/upgrade/recovery/uninstall matrices across
+  macOS 13+, and a product demo remain unverified.
 - Spaceman relies on private `_AXUIElementGetWindow` and SkyLight symbols and cannot ship on the Mac
   App Store.
 - Window management depends on each app's Accessibility implementation: only normal-level, movable,

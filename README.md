@@ -62,6 +62,15 @@ users never need a Developer ID identity):
 links `~/.local/bin/spaceman`, and opens the app. Set `SPACEMAN_CODESIGN_IDENTITY` if multiple
 signing identities are installed.
 
+Source builds also run on Intel Macs and on macOS 13. Without a Developer ID, sign the build ad hoc
+for your own Mac only:
+
+```sh
+SPACEMAN_CODESIGN_IDENTITY=- ./scripts/install-app.sh
+```
+
+macOS ties the Accessibility permission to that exact build, so grant it again after every rebuild.
+
 ## Quickstart
 
 On a fresh install without Accessibility access, Spaceman opens its setup tour so you can grant

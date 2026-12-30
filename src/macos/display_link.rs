@@ -27,6 +27,8 @@ pub struct DisplayFrame {
 pub enum DisplayLinkError {
     MainThreadRequired,
     ScreenUnavailable,
+    /// macOS 13, which has no `NSScreen displayLinkWithTarget:selector:`.
+    UnsupportedSystem,
 }
 
 impl std::fmt::Display for DisplayLinkError {
@@ -34,6 +36,7 @@ impl std::fmt::Display for DisplayLinkError {
         formatter.write_str(match self {
             Self::MainThreadRequired => "a display link must be created on the main thread",
             Self::ScreenUnavailable => "no screen is available for a display link",
+            Self::UnsupportedSystem => "display links need macOS 14 or later",
         })
     }
 }
@@ -84,6 +87,9 @@ impl DisplayLink {
     ) -> Result<Self, DisplayLinkError> {
         let marker = MainThreadMarker::new().ok_or(DisplayLinkError::MainThreadRequired)?;
         let screen = screen(display, marker).ok_or(DisplayLinkError::ScreenUnavailable)?;
+        if !screen.respondsToSelector(sel!(displayLinkWithTarget:selector:)) {
+            return Err(DisplayLinkError::UnsupportedSystem);
+        }
         let target = TickTarget::alloc(marker).set_ivars(TickIvars {
             callback: RefCell::new(Box::new(callback)),
         });

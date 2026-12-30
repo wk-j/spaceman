@@ -2,7 +2,8 @@
 
 `scripts/build-app.sh` builds locked release binaries, assembles `target/Spaceman.app`, and applies
 hardened-runtime Developer ID signing (unless `SPACEMAN_RELEASE_UNSIGNED=1` is set for CI), but a
-local source build is not a release artifact until notarized, stapled, and verified.
+local source build is not a release artifact until notarized, stapled, and verified. Release builds
+need Xcode 26 or later to compile `app/AppIcon.icon`; source builds on older Xcode draw a flat icon.
 
 ## Direct Distribution
 
@@ -90,6 +91,9 @@ reuse version numbers.
 SPACEMAN_CODESIGN_IDENTITY="Developer ID Application: Example (TEAMID)" ./scripts/build-app.sh
 codesign --verify --deep --strict target/Spaceman.app
 ```
+
+`SPACEMAN_CODESIGN_IDENTITY=-` signs ad hoc for the Mac that built it. Never distribute that bundle:
+Gatekeeper rejects it elsewhere, and it loses its Accessibility permission on every rebuild.
 
 ## Release Rules
 

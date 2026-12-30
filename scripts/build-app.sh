@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds target/Spaceman.app and signs it with a Developer ID identity
 # (SPACEMAN_CODESIGN_IDENTITY, or the first one in the keychain).
+# SPACEMAN_CODESIGN_IDENTITY=- signs ad hoc instead, for running on this Mac only.
 # SPACEMAN_RELEASE_UNSIGNED=1 skips signing: the Release workflow's build job
 # makes the bundle that way and its sign job signs it (.github/release/).
 # With it, SPACEMAN_RELEASE_CHANNEL (stable or dev) and SPACEMAN_RELEASE_VERSION
@@ -43,13 +44,13 @@ if [ -z "$unsigned" ]; then
       | head -1)
   fi
   if [ -z "$identity" ]; then
-    echo "No Developer ID Application identity found; set SPACEMAN_CODESIGN_IDENTITY." >&2
+    echo "No Developer ID Application identity found; set SPACEMAN_CODESIGN_IDENTITY, or set it to - to sign ad hoc for this Mac only." >&2
     exit 1
   fi
   case "$identity" in
-    "Developer ID Application:"*) ;;
+    -|"Developer ID Application:"*) ;;
     *)
-      echo "SPACEMAN_CODESIGN_IDENTITY must be a Developer ID Application identity, not '$identity'." >&2
+      echo "SPACEMAN_CODESIGN_IDENTITY must be a Developer ID Application identity or -, not '$identity'." >&2
       exit 1
       ;;
   esac
@@ -115,19 +116,32 @@ xcrun actool "$root/app/AppIcon.icon" \
   --output-format human-readable-text \
   --warnings \
   --notices >&2
-cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
+# actool before Xcode 26 exits 0 on an Icon Composer file without compiling anything.
+if [ -f "$icon_output/AppIcon.icns" ] && [ -f "$icon_output/Assets.car" ]; then
+  cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
+elif [ -n "$unsigned" ]; then
+  echo "actool did not compile app/AppIcon.icon; release builds need Xcode 26 or later." >&2
+  exit 1
+else
+  echo "This Xcode can't compile app/AppIcon.icon; drawing a flat icon instead." >&2
+  xcrun swift "$root/scripts/render-flat-icon.swift" "$root/app/AppIcon.icon" "$icon_output/AppIcon.iconset"
+  iconutil -c icns -o "$bundle/Contents/Resources/AppIcon.icns" "$icon_output/AppIcon.iconset"
+fi
 plutil -lint "$bundle/Contents/Info.plist" >/dev/null
 if [ -n "$unsigned" ]; then
   printf '%s\n' "$bundle"
   exit 0
 fi
+# Apple's timestamp service only countersigns certificates, which an ad hoc signature lacks.
+timestamp=--timestamp
+[ "$identity" != - ] || timestamp=--timestamp=none
 # Inside out: nested executables before the bundle that contains them, so
 # `codesign --verify --deep --strict` sees every architecture signed.
-codesign --force --timestamp --options runtime --sign "$identity" \
+codesign --force "$timestamp" --options runtime --sign "$identity" \
   "$bundle/Contents/MacOS/spaceman"
-codesign --force --timestamp --options runtime --sign "$identity" \
+codesign --force "$timestamp" --options runtime --sign "$identity" \
   "$bundle/Contents/MacOS/spaceman-agent"
-codesign --force --timestamp --options runtime --sign "$identity" \
+codesign --force "$timestamp" --options runtime --sign "$identity" \
   --identifier anomaly.spaceman \
   "$bundle"
 codesign --verify --deep --strict "$bundle"

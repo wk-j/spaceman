@@ -1,8 +1,11 @@
 # Compatibility
 
-Spaceman is macOS-only and declares macOS 14.0 as its minimum deployment target (`arm64` release
-builds; see [Development](development.md) and [Releasing](releasing.md) for source builds). Clean-machine
+Spaceman is macOS-only and declares macOS 13.0 as its minimum deployment target. Release downloads
+are `arm64` only; [build from source](../README.md#build-from-source) for an Intel Mac. Clean-machine
 validation across macOS releases remains experimental; see [Known Limitations](limitations.md).
+
+On macOS 13, focusing a window can bring its app's other windows forward too, because SkyLight
+single-window focus is only enabled on the releases it was verified on (macOS 14–27).
 
 ## Input, Permissions, and Login Item
 

@@ -2,7 +2,7 @@
 //! workspace, the icons of the apps on it (or a muted "Empty" hint when empty), and its Option
 //! shortcut. Choosing a row switches to it.
 
-use objc2::{AnyThread, MainThreadMarker, rc::Retained, runtime::AnyObject, sel};
+use objc2::{AnyThread, ClassType, MainThreadMarker, rc::Retained, runtime::AnyObject, sel};
 use objc2_app_kit::{
     NSAttachmentAttributeName, NSColor, NSControlStateValueOn, NSEventModifierFlags, NSFont,
     NSFontAttributeName, NSForegroundColorAttributeName, NSImage, NSMenuItem, NSRunningApplication,
@@ -47,10 +47,7 @@ pub(super) fn items(
     let headed = displays.len() > 1;
     for display in displays {
         if headed {
-            items.push(NSMenuItem::sectionHeaderWithTitle(
-                &NSString::from_str(&display.display),
-                marker,
-            ));
+            items.push(section_header(&display.display, marker));
         }
         items.extend(display.workspaces.iter().map(|workspace| {
             let key = row_key_equivalent(workspace.workspace, display.bind_number_shortcuts);
@@ -61,6 +58,19 @@ pub(super) fn items(
         items.push(NSMenuItem::separatorItem(marker));
     }
     items
+}
+
+/// A display's heading: AppKit's section header, or a disabled row on macOS 13, which has none.
+fn section_header(title: &str, marker: MainThreadMarker) -> Retained<NSMenuItem> {
+    if NSMenuItem::class()
+        .class_method(sel!(sectionHeaderWithTitle:))
+        .is_some()
+    {
+        return NSMenuItem::sectionHeaderWithTitle(&NSString::from_str(title), marker);
+    }
+    let header = super::plain_item(title, marker);
+    header.setEnabled(false);
+    header
 }
 
 /// Option key equivalent for a menu row: numbered workspaces bind only when their display section

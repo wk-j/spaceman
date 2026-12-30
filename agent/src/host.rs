@@ -17,6 +17,8 @@ use block2::RcBlock;
 use objc2::{
     MainThreadMarker,
     rc::{Retained, autoreleasepool},
+    runtime::NSObjectProtocol,
+    sel,
 };
 use objc2_app_kit::NSApplication;
 use objc2_core_foundation::{
@@ -168,9 +170,20 @@ pub fn bring_window_forward(window: &rune::AppHandle<Ui>) {
     window.set_dock_icon(true);
     if let Some(mtm) = MainThreadMarker::new() {
         move_settings_to_active_space(mtm);
-        NSApplication::sharedApplication(mtm).activate();
+        activate_app(&NSApplication::sharedApplication(mtm));
     }
     window.open();
+}
+
+/// Brings Spaceman forward: `activate` is macOS 14+, and only macOS 13 still needs the call it
+/// replaced.
+fn activate_app(app: &NSApplication) {
+    if app.respondsToSelector(sel!(activate)) {
+        app.activate();
+    } else {
+        #[expect(deprecated, reason = "macOS 13 has no `activate`")]
+        app.activateIgnoringOtherApps(true);
+    }
 }
 
 /// Lets an already-open Settings window come to the desktop (Space) in use when Spaceman
